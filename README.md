@@ -10,7 +10,7 @@ CRM de vendas em um único arquivo (`index.html`), sem build. Os dados ficam no 
 - **Agenda dos closers**: horários por closer, evento no Google Agenda.
 - **Relatórios**: relatório de execução, taxa por funil, gargalo de decisão, performance por SDR, exportação em PDF.
 - **Comissões**, **Time** (logins por função: Admin, Gestor, SDR, Closer), **Tarefas** com lembrete e som.
-- **Produtos**: um PF e um PJ (renomeie à vontade).
+- **Produtos**: em aberto (cadastre em `PRODUTOS` e `PROD_INFO`).
 - Ficha de qualificação e scripts de ligação para o SDR.
 
 ## Como replicar para um cliente

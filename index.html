@@ -531,6 +531,8 @@ table.tbl { width:100%; border-collapse:collapse; }
 .kc-chev.up { transform:rotate(180deg); }
 .kcard.kc-open { cursor:pointer; }
 .kc-abrir { width:100%; justify-content:center; margin-top:10px; }
+
+.tipo-pill{display:none!important}
 </style>
 </head>
 <body>
@@ -549,7 +551,6 @@ table.tbl { width:100%; border-collapse:collapse; }
     <button class="nav-item" data-v="leads"><span class="ni" data-ic="inbox"></span>Leads Recebidos</button>
     <button class="nav-item" data-v="agenda"><span class="ni" data-ic="calendar"></span>Agenda dos Closers</button>
     <button class="nav-item" data-v="exec"><span class="ni" data-ic="clock"></span>Relatório de Execução</button>
-    <button class="nav-item" data-v="autos"><span class="ni" data-ic="zap"></span>Automações</button>
     <div class="nav-sec">Métricas</div>
     <button class="nav-item" data-v="funis"><span class="ni" data-ic="funnel"></span>Taxas por Funil</button>
     <button class="nav-item" data-v="relatorios"><span class="ni" data-ic="file"></span>Relatórios</button>
@@ -683,7 +684,7 @@ table.tbl { width:100%; border-collapse:collapse; }
         </div>
       </div>
       <div class="cond" id="cond-renda-empresa">
-        <div class="info-block"><span data-ic="box"></span> <b>Empresário = pessoa jurídica.</b> O produto indicado é o <b>Produto PJ</b>. Anote o que a empresa vende e se já vende online.</div>
+        
       </div>
       <div class="cond" id="cond-renda-semrenda">
         <div class="script-block">
@@ -928,12 +929,12 @@ const FUNIL_DESC = {
   'Social Selling':'Abordado no direct ou nos comentários',
   'Live':'Veio da live do especialista (comentou, pediu contato ou foi chamado durante a live)'
 };
-const PRODUTOS = ['Produto PF','Produto PJ'];
+const PRODUTOS = ['Produto 1','Produto 2']; // cadastre aqui os produtos do cliente
 const PROD_INFO = {
-  'Produto PF': { tipo:'PF', preco:997, curto:'PF' }, // ajuste nome e preço,
-  'Produto PJ': { tipo:'PJ', preco:4997, curto:'PJ' } // ajuste nome e preço
+  'Produto 1': { tipo:'PF', preco:0, curto:'P1' }, // nome e preço
+  'Produto 2': { tipo:'PF', preco:0, curto:'P2' }
 };
-const PROD_DO_TIPO = { PF:'Produto PF', PJ:'Produto PJ' };
+const PROD_DO_TIPO = { PF:'Produto 1', PJ:'Produto 1' };
 const TIPO_LABEL = { PF:'Pessoa física', PJ:'Pessoa jurídica' };
 const PRODUTOS_LEGADO = {};
 const ETAPAS_SDR = ['Sem Contato','Contato Feito','Follow-up','Diagnóstico Agendado','Remarcar'];
@@ -961,51 +962,7 @@ if (MODO_DEMO) {
 }
 function hdr(extra) { return Object.assign({ 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', 'x-crm-key': sess ? (sess.email + ':' + sess.key) : '' }, extra || {}); }
 function roleDe(funcao) { return funcao === 'Admin' ? 'admin' : funcao === 'Gestor Comercial' ? 'gestor' : funcao === 'Closer' ? 'closer' : funcao === 'Comercial' ? 'comercial' : 'sdr'; }
-const AUTOS_PADRAO = [
-  // Sem Contato: 3 tentativas de ligação (2 normais + 1 WhatsApp), WhatsApp é o plano B
-  {etapa:'Sem Contato', tipo:'Ligação', dias:0, titulo:'Tentativa 1: ligar em até 5 minutos'},
-  {etapa:'Sem Contato', tipo:'Ligação', dias:0, titulo:'Tentativa 2: nova ligação normal'},
-  {etapa:'Sem Contato', tipo:'Ligação', dias:0, titulo:'Tentativa 3: chamada de WhatsApp'},
-  {etapa:'Sem Contato', tipo:'WhatsApp', dias:0, hora:18, titulo:'Não atendeu: mensagem curta no WhatsApp (plano B)'},
-  {etapa:'Sem Contato', tipo:'Tarefa', dias:1, titulo:'Sem resposta em 24h: mover pra Follow-up'},
-  // Contato Feito: atendeu, falta fechar o horário
-  {etapa:'Contato Feito', tipo:'WhatsApp', dias:0, titulo:'Enviar 2 horários fixos pro diagnóstico'},
-  {etapa:'Contato Feito', tipo:'Ligação', dias:1, titulo:'Ligar de novo pra fechar o horário'},
-  {etapa:'Contato Feito', tipo:'Tarefa', dias:2, titulo:'Não agendou: mover pra Follow-up'},
-  // Follow-up do SDR: 7 dias
-  {etapa:'Follow-up', tipo:'WhatsApp', dias:1, titulo:'D1: tentei te ligar, qual o melhor horário?'},
-  {etapa:'Follow-up', tipo:'WhatsApp', dias:2, titulo:'D2: retomar a dificuldade que a pessoa citou'},
-  {etapa:'Follow-up', tipo:'Ligação', dias:3, titulo:'D3: nova ligação'},
-  {etapa:'Follow-up', tipo:'WhatsApp', dias:4, titulo:'D4: prova (aluna que vendeu na live)'},
-  {etapa:'Follow-up', tipo:'WhatsApp', dias:5, titulo:'D5: ainda faz sentido pra você?'},
-  {etapa:'Follow-up', tipo:'Ligação', dias:6, titulo:'D6: última ligação'},
-  {etapa:'Follow-up', tipo:'WhatsApp', dias:7, titulo:'D7: despedida e libera a vaga; sem resposta, marcar perda'},
-  // Diagnóstico Agendado: protocolo anti no-show
-  {etapa:'Diagnóstico Agendado', tipo:'WhatsApp', dias:0, titulo:'Criar grupo no WhatsApp: [data] · Diagnóstico [nome] · lead + decisor + SDR + closer'},
-  {etapa:'Diagnóstico Agendado', tipo:'WhatsApp', dias:0, titulo:'Criar o evento no grupo e pedir confirmação'},
-  {etapa:'Diagnóstico Agendado', tipo:'WhatsApp', dias:0, titulo:'Closer: vídeo curto se apresentando no grupo'},
-  {etapa:'Diagnóstico Agendado', tipo:'WhatsApp', ref:'reuniao', dias:-1, hora:9, titulo:'Confirmação D-1'},
-  {etapa:'Diagnóstico Agendado', tipo:'WhatsApp', ref:'reuniao', dias:0, hora:8, titulo:'Confirmação na manhã do diagnóstico'},
-  {etapa:'Diagnóstico Agendado', tipo:'WhatsApp', ref:'reuniao', min:-60, titulo:'Enviar o link da call (1h antes)'},
-  {etapa:'Diagnóstico Agendado', tipo:'Ligação', ref:'reuniao', min:10, titulo:'Atrasou 10 min sem avisar: SDR liga'},
-  // Remarcar
-  {etapa:'Remarcar', tipo:'Ligação', dias:0, titulo:'Ligar no mesmo dia pra remarcar'},
-  {etapa:'Remarcar', tipo:'WhatsApp', dias:0, titulo:'Enviar 2 novos horários'},
-  {etapa:'Remarcar', tipo:'Tarefa', dias:3, titulo:'Não remarcou em 3 dias: mover pra Follow-up'},
-  // Follow-up do closer (fez a call, não decidiu)
-  {etapa:'Follow-up Closer', tipo:'WhatsApp', dias:0, titulo:'Resumo do diagnóstico + proposta no WhatsApp'},
-  {etapa:'Follow-up Closer', tipo:'Ligação', dias:1, titulo:'Ligar pra retomar a decisão'},
-  {etapa:'Follow-up Closer', tipo:'WhatsApp', dias:3, titulo:'Prova social: aluna parecida que já vende'},
-  {etapa:'Follow-up Closer', tipo:'WhatsApp', dias:5, titulo:'A condição da call vence hoje'},
-  {etapa:'Follow-up Closer', tipo:'Tarefa', dias:7, titulo:'Sem decisão: marcar perda com motivo'},
-  // Negociação (decidiu comprar, falta pagar)
-  {etapa:'Negociação', tipo:'WhatsApp', dias:0, titulo:'Enviar o link de pagamento'},
-  {etapa:'Negociação', tipo:'Ligação', dias:1, titulo:'Pagamento não concluído: ligar'},
-  {etapa:'Negociação', tipo:'Tarefa', dias:3, titulo:'Sem pagamento: voltar pro Follow-up (pós-call)'},
-  // Pedido Ganho: onboarding
-  {etapa:'Pedido Ganho', tipo:'WhatsApp', dias:0, titulo:'Boas-vindas + acesso à área de membros'},
-  {etapa:'Pedido Ganho', tipo:'Tarefa', dias:0, titulo:'Adicionar no grupo de alunos'},
-  {etapa:'Pedido Ganho', tipo:'Tarefa', dias:1, titulo:'Onboarding: primeira call / primeiro passo'}
+const AUTOS_PADRAO = [ // modelo padrão: sem automações
 ].map((a, i) => Object.assign({ id: i + 1, ativa: true, disparos: 0 }, a));
 function defaults() {
   return {
@@ -1263,6 +1220,7 @@ function inPeriodo(d) {
 // PJ (Produto PJ): aba liberada em 18/11/2026 (true volta a mostrar "em breve")
 const PJ_EM_BREVE = false;
 function tabsTipo(atual, varName, curto) {
+  return ''; // modelo padrão: sem separação PF/PJ
   return ['Todos','PF','PJ'].map(t => {
     const lbl = t === 'Todos' ? 'Todos' : (curto ? t : TIPO_LABEL[t]);
     if (t === 'PJ' && PJ_EM_BREVE) return `<button class="tab tab-breve" disabled title="Em breve">${lbl} <span class="breve">em breve</span></button>`;
@@ -1350,7 +1308,7 @@ const TITLES = {
   funis: ['Taxas por Funil','Contato, agendamento, remarcação, comparecimento e conversão de cada funil','funnel'],
   perfsdr: ['Performance dos SDRs','Do lead ao diagnóstico agendado e comparecido','phone'],
   perfcloser: ['Performance dos Closers','Do diagnóstico ao pedido ganho','usercheck'],
-  prods: ['Produtos','Produto PF (pessoa física) e Produto PJ (pessoa jurídica)','box'],
+  prods: ['Produtos','Leads, comparecimento, pedidos e receita por produto','box'],
   comissoes: ['Comissões','Cálculo automático de SDR e Closer','dollar'],
   time: ['Time','Acessos do SDR, do Closer e da gestão','users'],
   lead: ['CRM','Pipeline do SDR e do Closer, do primeiro contato ao pedido','kanban']
@@ -1628,7 +1586,7 @@ function vRelatorios() {
   const receitaPer = vendasPer.reduce((s, l) => s + (l.valor || 0), 0);
   const kpi = (l, v, sub) => `<div class="rel-kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
   const statusInv = !inv ? 'buscando o gasto no Meta Ads...' : inv.erro ? 'Meta Ads indisponível agora: o gasto mostra só os lançamentos manuais.' : 'Gasto do Meta Ads (contas ' + Object.entries(inv.contas || {}).filter(([, ok]) => ok).map(([c]) => c).join(' + ') + ') + lançamentos manuais.';
-  const tipoNome = relTipo === 'PF' ? 'Pessoa física (Produto PF)' : relTipo === 'PJ' ? 'Pessoa jurídica (Produto PJ)' : 'Todos os leads (PF e PJ)';
+  const tipoNome = 'Todos os leads';
   const periodo = brData(p.de) + ' a ' + brData(p.ate);
 
   // dias (ou semanas) para os gráficos de leads
@@ -1783,7 +1741,7 @@ function vRelatorios() {
   return `${db.sessao.role === 'admin' ? '<div class="no-print">' + diaPainel() + '</div>' : ''}<div class="card rel-ctrl">
       <select class="fselect ro-ok" style="width:auto" onchange="relPer=this.value;render()">${perOpts}</select>
       ${relPer === 'custom' ? `<input class="finput ro-ok" type="date" style="width:auto" value="${p.de}" onchange="relDe=this.value;render()"> até <input class="finput ro-ok" type="date" style="width:auto" value="${p.ate}" onchange="relAte=this.value;render()">` : ''}
-      <div class="tabs" style="margin:0">${['Todos', 'PF', 'PJ'].map(x => `<button class="tab ${relTipo === x ? 'on' : ''}" onclick="relTipo='${x}';render()">${x}</button>`).join('')}</div>
+      <div class="tabs" style="margin:0;display:none">${['Todos', 'PF', 'PJ'].map(x => `<button class="tab ${relTipo === x ? 'on' : ''}" onclick="relTipo='${x}';render()">${x}</button>`).join('')}</div>
       <span style="font-size:12px;color:var(--muted)">${statusInv} · ${paginas.length} páginas</span>
       <button class="btn btn-gold btn-sm ro-ok" style="margin-left:auto" onclick="relExporta()">${ic('file', 13)} Exportar PDF</button>
     </div>
@@ -2255,7 +2213,7 @@ function mNovoLead() {
     <h3>${ic('plus',16)} Novo lead</h3>
     <div class="frow2">
       <div class="fgroup"><label class="flabel">Funil</label><select class="fselect" id="nl-funil" onchange="document.getElementById('nl-canal-box').style.display=['Live','Social Selling'].includes(this.value)?'':'none'">${FUNIS.map(f=>`<option ${crmFunil===f?'selected':''}>${f}</option>`).join('')}</select></div>
-      <div class="fgroup"><label class="flabel">Tipo</label><select class="fselect" id="nl-tipo"><option value="PF" ${crmTipo!=='PJ'?'selected':''}>Pessoa física (Produto PF)</option><option value="PJ" ${crmTipo==='PJ'?'selected':''}>Pessoa jurídica (Produto PJ)</option></select></div>
+      <div class="fgroup" style="display:none"><label class="flabel">Tipo</label><select class="fselect" id="nl-tipo"><option value="PF" ${crmTipo!=='PJ'?'selected':''}>Pessoa física (Produto PF)</option><option value="PJ" ${crmTipo==='PJ'?'selected':''}>Pessoa jurídica (Produto PJ)</option></select></div>
     </div>
     <div class="fgroup" id="nl-canal-box" style="${['Live','Social Selling'].includes(crmFunil)?'':'display:none'}"><label class="flabel">Canal (obrigatório para Live e Social Selling)</label>
       <div class="tabs" style="margin:0">${['TikTok','Instagram'].map(c=>`<button type="button" class="tab nl-canal" data-c="${c}" onclick="document.querySelectorAll('.nl-canal').forEach(b=>b.classList.toggle('on',b===this))">${c}</button>`).join('')}</div></div>
@@ -3161,8 +3119,8 @@ function achaLead(email, tel, nome) {
   return l || null;
 }
 function produtoCrm(nome) {
-  if (/g[eê]nesis/i.test(nome)) return 'Produto PF';
-  if (/expans|marketplace/i.test(nome)) return 'Produto PJ';
+  if (/g[eê]nesis/i.test(nome)) return PRODUTOS[0];
+  
   return nome;
 }
 function chaveNota(t) { return String(t || '').replace(/[:\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90); }
@@ -3655,7 +3613,7 @@ function vPerfCloser() {
 function vProds() {
   const rows = PRODUTOS.map(pr => {
     const info = PROD_INFO[pr];
-    const ls = db.leads.filter(l => (l.status === 'vendido' ? l.produto === pr : (l.tipo || 'PF') === info.tipo) && inPeriodo(l.criado));
+    const ls = db.leads.filter(l => (l.produto || PRODUTOS[0]) === pr && inPeriodo(l.criado));
     const k = kpisDo(ls), t = taxas(k);
     const inv = db.invest.filter(i => i.produto === pr && inPeriodo(i.data)).reduce((s,i) => s + i.valor, 0);
     const roi = inv > 0 ? ((k.receita - inv) / inv * 100) : 0;
@@ -3668,7 +3626,7 @@ function vProds() {
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
           <h4 style="margin:0">${r.pr} <span class="tipo-pill tp-${r.info.tipo}">${r.info.tipo}</span></h4><span class="badge b-gray">${fmt(r.info.preco)}</span>
         </div>
-        <p style="font-size:12px;color:var(--muted);margin:-6px 0 12px">${r.info.tipo === 'PF' ? 'Pessoa física: quer vender no seu mercado com vídeo e live.' : 'Pessoa jurídica: empresa que quer vender no seu mercado, Shopee e Mercado Livre.'}</p>
+        <p style="font-size:12px;color:var(--muted);margin:-6px 0 12px">Descrição do produto</p>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
           <div><div style="font-size:20px;font-weight:800">${r.k.total}</div><div style="font-size:11.5px;color:var(--muted)">Leads</div></div>
           <div><div style="font-size:20px;font-weight:800">${r.k.comp}</div><div style="font-size:11.5px;color:var(--muted)">Compareceram</div></div>
@@ -3686,7 +3644,7 @@ function vProds() {
       <td style="font-weight:800">${fmtK(r.k.receita)}</td><td style="font-weight:700;color:${r.roi>0?'var(--green)':'var(--muted)'}">${r.inv ? r.roi.toFixed(0)+'%' : '—'}</td>
       <td>${fmtK(r.k.receita - r.inv)}</td></tr>`).join('')}
     </tbody></table></div>
-    <p style="font-size:11.5px;color:var(--muted);margin-top:10px">Leads ainda abertos contam no produto do tipo (PF → Produto PF, PJ → Produto PJ). Pedidos ganhos contam no produto vendido.</p>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:10px">Leads sem produto definido contam no primeiro produto. Pedidos ganhos contam no produto vendido.</p>
   </div>`;
 }
 
@@ -4086,8 +4044,8 @@ function computeResultado() {
   if (tipo === 'PJ' && momento === 'naocomecou') alertas.push({ sev:'suspeito', msg:'Empresa que ainda não vende em marketplace: mostrar o plano de 90 dias e o diagnóstico da empresa.' });
 
   const negociacao = tipo === 'PJ'
-    ? 'Produto PJ (ticket alto): ancorar no faturamento da empresa e no que ela deixa de vender fora dos marketplaces. Diagnóstico da empresa, plano de 90 dias, calls do empresário e da equipe.'
-    : 'Produto PF: ancorar no tempo e no dinheiro que ela já perdeu tentando sozinha. Pix ou cartão parcelado.';
+    ? 'Ancorar no que o lead perde por não resolver o problema agora.'
+    : 'Ancorar no tempo e no dinheiro que o lead já perdeu tentando sozinho.';
 
   // pontuação
   const sA = renda === 'empresa' ? 25 : renda === 'clt' ? 20 : renda === 'autonomo' ? 18 : (renda === 'semrenda' && apoio === 'sim') ? 10 : 0;
@@ -4145,7 +4103,7 @@ function goToResultado() {
   document.getElementById('rtitle').textContent = data.tituloText;
   document.getElementById('r-nome').textContent = document.getElementById('lead-nome').value.trim() || '—';
   document.getElementById('r-empresa').textContent = document.getElementById('lead-empresa').value.trim() || '—';
-  document.getElementById('r-produto').textContent = (PROD_INFO[data.produto] || {}).curto === 'PJ' ? 'Produto PJ (PJ)' : 'Produto PF (PF)';
+  document.getElementById('r-produto').textContent = data.produto || PRODUTOS[0];
   const chanceEl = document.getElementById('r-chance');
   chanceEl.textContent = data.score + '%';
   chanceEl.className = 'r-card-value ' + (data.score >= 60 ? 'g' : data.score >= 35 ? 'a' : 'r');
