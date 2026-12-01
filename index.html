@@ -952,6 +952,13 @@ const SESS_KEY = 'crm_padrao_sess';
 const SUPA_URL = 'https://SEU-PROJETO.supabase.co';
 const SUPA_KEY = 'SUA_PUBLISHABLE_KEY';
 let sess = null; try { sess = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); } catch(e) {}
+/* MODO DEMONSTRAÇÃO: sem Supabase configurado, o CRM roda só no navegador, entra como Admin e carrega leads de exemplo */
+const MODO_DEMO = SUPA_URL.includes('SEU-PROJETO');
+if (MODO_DEMO) {
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (u, o) => String(u).startsWith(SUPA_URL) ? Promise.resolve(new Response('[]', { status: 503 })) : _fetch(u, o);
+  if (!sess) sess = { email: 'admin@empresa.com', key: '', nome: 'Admin', funcao: 'Admin', role: 'admin' };
+}
 function hdr(extra) { return Object.assign({ 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', 'x-crm-key': sess ? (sess.email + ':' + sess.key) : '' }, extra || {}); }
 function roleDe(funcao) { return funcao === 'Admin' ? 'admin' : funcao === 'Gestor Comercial' ? 'gestor' : funcao === 'Closer' ? 'closer' : funcao === 'Comercial' ? 'comercial' : 'sdr'; }
 const AUTOS_PADRAO = [
@@ -4297,7 +4304,7 @@ async function boot() {
   db.sessao = { role: visao, nome: sess.nome };
   const pulled = await pullRemote(true);
   if (pulled === null && sess.role === 'admin') { await pushRemote(); await syncUsersFromMembros(); }
-  if (qs.get('demo') === '1' && db.leads.length === 0 && sess.role === 'admin') seedDemo(true);
+  if ((MODO_DEMO || qs.get('demo') === '1') && db.leads.length === 0 && sess.role === 'admin') seedDemo(true);
   const h0 = location.hash.replace('#','');
   if (h0.startsWith('qual=')) { leadAberto = parseInt(h0.slice(5)); go('lead'); setTimeout(() => openQual(leadAberto), 50); }
   else if (h0.startsWith('lead=')) { leadAberto = parseInt(h0.slice(5)); go('lead'); } else go(TITLES[h0] && h0 !== 'lead' ? h0 : 'dashboard');
