@@ -1738,7 +1738,7 @@ function vRelatorios() {
   const perOpts = [['semana', 'Esta semana'], ['passada', 'Semana passada'], ['7d', 'Últimos 7 dias'], ['30d', 'Últimos 30 dias'], ['mes', 'Este mês'], ['custom', 'Personalizado']]
     .map(([v, l]) => `<option value="${v}" ${relPer === v ? 'selected' : ''}>${l}</option>`).join('');
   const gerado = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
-  return `${db.sessao.role === 'admin' ? '<div class="no-print">' + diaPainel() + '</div>' : ''}<div class="card rel-ctrl">
+  return `${(db.sessao.role === 'admin' || db.sessao.role === 'gestor') ? '<div class="no-print">' + diaPainel() + '</div>' : ''}<div class="card rel-ctrl">
       <select class="fselect ro-ok" style="width:auto" onchange="relPer=this.value;render()">${perOpts}</select>
       ${relPer === 'custom' ? `<input class="finput ro-ok" type="date" style="width:auto" value="${p.de}" onchange="relDe=this.value;render()"> até <input class="finput ro-ok" type="date" style="width:auto" value="${p.ate}" onchange="relAte=this.value;render()">` : ''}
       <div class="tabs" style="margin:0;display:none">${['Todos', 'PF', 'PJ'].map(x => `<button class="tab ${relTipo === x ? 'on' : ''}" onclick="relTipo='${x}';render()">${x}</button>`).join('')}</div>
